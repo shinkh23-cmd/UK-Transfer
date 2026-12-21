@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>제작발주 · 외주 이송 및 공정 관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .order-card { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
+  <!-- 상단 헤더 -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 font-extrabold text-sm shadow">외주</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">제작발주 · 외주 이송 및 공정 관리</h1>
+          <p class="text-xs text-slate-400">레이저(사내) → 절곡 · 용접 · 도금 · 기타 외주 이송 및 출하 일정 통합 보드</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnOpenAddModal" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white shadow transition">+ 새 발주 등록</button>
+        <button type="button" id="btnCopyDispatch" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow transition">이송 리스트 복사</button>
+        <button type="button" id="btnToggleView" class="px-3 py-2 rounded-xl bg-pink-200 hover:bg-pink-300 text-xs font-bold text-pink-950 shadow transition">표 형식</button>
+        <button type="button" id="btnExportCsv" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">엑셀(CSV)</button>
+        <button type="button" id="btnBackupJson" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">백업</button>
+        <label class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition cursor-pointer">
+          복원
+          <input id="inputRestoreJson" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+        <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">인쇄</button>
+        <button type="button" id="btnResetDemo" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-rose-300 border border-slate-700 transition">예시 복원</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- 상단 요약 KPI 카드 (5개) -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-slate-500">진행 중 발주</div>
+        <div id="kpiTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0건</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-blue-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-blue-700">절곡 진행/대기</div>
+        <div id="kpiBend" class="text-2xl font-extrabold text-blue-900 mt-1">0건</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-violet-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-violet-700">용접 진행/대기</div>
+        <div id="kpiWeld" class="text-2xl font-extrabold text-violet-900 mt-1">0건</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-amber-700">도금 진행/대기</div>
+        <div id="kpiPlate" class="text-2xl font-extrabold text-amber-900 mt-1">0건</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-300 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-slate-600">기타 진행/대기</div>
+        <div id="kpiEtc" class="text-2xl font-extrabold text-slate-900 mt-1">0건</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+        <div class="text-xs font-semibold text-rose-700">마감임박/지연</div>
+        <div id="kpiUrgent" class="text-2xl font-extrabold text-rose-900 mt-1">0건</div>
+      </div>
+    </section>
+
+    <!-- 탭(진행 중 / 완료 보관함) 및 검색·필터 바 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="inline-flex rounded-xl bg-slate-100 p-1">
+          <button type="button" id="tabActive" class="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition">진행 중 (<span id="countActive">0</span>)</button>
+          <button type="button" id="tabArchived" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">완료 보관함 (<span id="countArchived">0</span>)</button>
+        </div>
+        <div class="text-xs text-slate-500">
+          외주업체를 선택하고 상단 <strong class="text-emerald-700">이송 리스트 복사</strong>를 누르면 기사님/업체 전송용 문자가 복사됩니다.
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-3 md:items-center justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="searchInput" type="text" placeholder="발주처·품목·외주업체 검색..." class="w-full sm:w-56 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:border-blue-500" />
+          <select id="vendorFilter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500">
+            <option value="all">전체 외주업체</option>
+          </select>
+          <select id="statusFilter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:border-blue-500">
+            <option value="all">전체 상태</option>
+            <option value="urgent">오늘 출하·납기 지연</option>
+            <option value="pending_any">미완료 공정 있음</option>
+            <option value="working">작업중 / 이송중</option>
+            <option value="ready">출하 가능(전공정 완료)</option>
+          </select>
+        </div>
+        <div class="text-xs text-slate-500">
+          정렬: <strong class="text-slate-700">출하 예정일 빠른 순</strong> · 상태 버튼 클릭 시 즉시 변경
+        </div>
+      </div>
+    </section>
+
+    <!-- 카드형(현장용) 리스트 -->
+    <section id="cardListView" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></section>
+
+    <!-- 표형(한눈에 비교용) 리스트 -->
+    <section id="tableListView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-900 text-white">
+            <tr>
+              <th class="px-3 py-3 font-bold">발주처</th>
+              <th class="px-3 py-3 font-bold">품목/수량</th>
+              <th class="px-3 py-3 font-bold">출하 예정 / D-Day</th>
+              <th class="px-3 py-3 font-bold">레이저</th>
+              <th class="px-3 py-3 font-bold">절곡(외주)</th>
+              <th class="px-3 py-3 font-bold">용접(외주)</th>
+              <th class="px-3 py-3 font-bold">도금(외주)</th>
+              <th class="px-3 py-3 font-bold">기타</th>
+              <th class="px-3 py-3 font-bold text-center">관리</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- 공정별 외주업체 자동완성 목록 -->
+  <datalist id="listLaser">
+    <option value="사내(평판)"></option>
+    <option value="사내(절곡)"></option>
+    <option value="엠케이"></option>
+  </datalist>
+  <datalist id="listBend">
+    <option value="세한"></option>
+    <option value="범삼공"></option>
+    <option value="한창"></option>
+    <option value="엠케이"></option>
+  </datalist>
+  <datalist id="listWeld">
+    <option value="신화"></option>
+    <option value="유케이"></option>
+  </datalist>
+  <datalist id="listPlate">
+    <option value="용화"></option>
+    <option value="팔공"></option>
+    <option value="지노"></option>
+    <option value="중원"></option>
+  </datalist>
+  <datalist id="listShipMethod">
+    <option value="택배"></option>
+    <option value="화물"></option>
+    <option value="용차"></option>
+    <option value="롯택"></option>
+  </datalist>
+
+  <!-- 새 발주 / 수정 모달 -->
+  <div id="orderModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h2 id="modalTitle" class="text-sm font-extrabold">새 제작발주 등록</h2>
+        <button type="button" id="btnCloseModal" class="text-slate-300 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <form id="orderForm" class="p-5 space-y-4">
+        <input id="editOrderId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">발주처 *</label>
+            <input id="fClient" type="text" required placeholder="예: 신흥볼트" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">출하 예정일 (D-Day용)</label>
+            <input id="fShipDate" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">출하 표기 (자동)</label>
+            <input id="fShipLabel" type="text" placeholder="예: 21일(월)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-slate-50" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">출하 방식</label>
+            <input id="fShipMethod" list="listShipMethod" type="text" placeholder="택배/화물/용차/롯택" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">수량</label>
+            <input id="fQty" type="text" placeholder="예: 300개" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">재질 / 규격 메모</label>
+            <input id="fSpec" type="text" placeholder="예: 아연도금 6T 폭80*100*150" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">도면 이미지 첨부 (캡처 후 Ctrl+V 가능)</label>
+            <input id="fImage" type="file" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+            <div id="fImagePreviewWrap" class="hidden mt-2 flex items-center gap-2 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+              <img id="fImagePreview" src="" alt="도면 미리보기" class="h-12 w-auto object-contain rounded border border-slate-200 bg-white" />
+              <button type="button" id="btnClearModalImage" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-[10px] font-bold text-rose-600 border border-rose-200">삭제</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-3">
+          <div class="text-xs font-extrabold text-slate-800">공정별 외주업체 · 일정 · 상태 설정</div>
+
+          <!-- 레이저 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs font-extrabold text-slate-700 flex items-center">1. 레이저</div>
+            <input id="fLaserVendor" list="listLaser" type="text" value="사내(절곡)" placeholder="사내 / 엠케이" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fLaserDate" type="text" placeholder="완료일 예: 12/19(토)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <select id="fLaserStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="대기">대기</option>
+              <option value="작업중">작업중</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+
+          <!-- 절곡 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-blue-50/50 p-3 rounded-xl border border-blue-200/70">
+            <div class="text-xs font-extrabold text-blue-800 flex items-center">2. 절곡(외주)</div>
+            <input id="fBendVendor" list="listBend" type="text" placeholder="세한, 범삼공, 한창, 엠케이" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fBendDate" type="text" placeholder="이송/입고일" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <select id="fBendStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="없음">해당없음</option>
+              <option value="대기">대기</option>
+              <option value="이송중">이송중</option>
+              <option value="작업중">작업중</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+
+          <!-- 용접 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-violet-50/50 p-3 rounded-xl border border-violet-200/70">
+            <div class="text-xs font-extrabold text-violet-800 flex items-center">3. 용접(외주)</div>
+            <input id="fWeldVendor" list="listWeld" type="text" placeholder="신화, 유케이" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fWeldDate" type="text" placeholder="이송/입고일" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <select id="fWeldStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="없음">해당없음</option>
+              <option value="대기">대기</option>
+              <option value="이송중">이송중</option>
+              <option value="작업중">작업중</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+
+          <!-- 도금 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-amber-50/50 p-3 rounded-xl border border-amber-200/70">
+            <div class="text-xs font-extrabold text-amber-800 flex items-center">4. 도금(외주)</div>
+            <input id="fPlateVendor" list="listPlate" type="text" placeholder="용화, 팔공, 지노, 중원" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fPlateDate" type="text" placeholder="이송/입고일" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <select id="fPlateStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="없음">해당없음</option>
+              <option value="대기">대기</option>
+              <option value="이송중">이송중</option>
+              <option value="작업중">작업중</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+
+          <!-- 기타 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs font-extrabold text-slate-700 flex items-center">5. 기타 공정</div>
+            <input id="fEtcVendor" type="text" placeholder="업체명 또는 공정명" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fEtcDate" type="text" placeholder="이송/입고일" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <select id="fEtcStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="없음">해당없음</option>
+              <option value="대기">대기</option>
+              <option value="이송중">이송중</option>
+              <option value="작업중">작업중</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">특이사항 / 메모</label>
+          <input id="fMemo" type="text" placeholder="예: 절곡 각도 90도 주의, 재고 8개 활용 등" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white shadow">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2.5 max-w-sm no-print">
+    <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastText" class="text-xs font-semibold leading-snug"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'outsourcing_tracker_orders_v3';
+
+    const DEMO_ORDERS = [
+      {
+        id: 'ord-1',
+        client: '두손종합',
+        spec: '포스맥 3T/4T',
+        qty: '5종 혼합',
+        shipDate: '2026-12-22',
+        shipInfo: '12/22(화) 택배',
+        memo: '',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(평판/절곡)', date: '12/19(토)', status: '완료' },
+          bend: { vendor: '세한', date: '12/21(월) 입고예정', status: '작업중' },
+          weld: { vendor: '', date: '', status: '없음' },
+          plate: { vendor: '', date: '', status: '없음' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      },
+      {
+        id: 'ord-2',
+        client: '서일케이블',
+        spec: '아연도금 6T 폭80*50*180 외',
+        qty: '각 20개',
+        shipDate: '2026-12-23',
+        shipInfo: '12/23(수) 택배',
+        memo: '',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
+          bend: { vendor: '범삼공', date: '12/21(월) 이송', status: '대기' },
+          weld: { vendor: '유케이', date: '12/22(화) 이송', status: '대기' },
+          plate: { vendor: '용화', date: '12/22(화) 야간', status: '대기' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      },
+      {
+        id: 'ord-3',
+        client: '신흥볼트',
+        spec: '아연도금 6T 폭80*100*150',
+        qty: '300개',
+        shipDate: '2026-12-22',
+        shipInfo: '12/22(화) 택배',
+        memo: '',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
+          bend: { vendor: '범삼공', date: '12/20(일) 입고', status: '작업중' },
+          weld: { vendor: '', date: '', status: '없음' },
+          plate: { vendor: '용화', date: '12/21(월) 이송', status: '대기' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      },
+      {
+        id: 'ord-4',
+        client: '인바오',
+        spec: '아연도금 4T 폭40*75*150 외',
+        qty: '300개 / 70개',
+        shipDate: '2026-12-23',
+        shipInfo: '12/23(수) 택배',
+        memo: '앵글 각 90도 중요',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
+          bend: { vendor: '범삼공', date: '12/21(월)', status: '이송중' },
+          weld: { vendor: '', date: '', status: '없음' },
+          plate: { vendor: '용화', date: '12/22(화)', status: '대기' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      },
+      {
+        id: 'ord-5',
+        client: '유림철강2',
+        spec: '아연도금 6T 폭50*238.1',
+        qty: '100개',
+        shipDate: '2026-12-22',
+        shipInfo: '12/22(화) 택배',
+        memo: '',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
+          bend: { vendor: '세한', date: '12/21(월)', status: '작업중' },
+          weld: { vendor: '', date: '', status: '없음' },
+          plate: { vendor: '용화', date: '12/22(화) 오전', status: '대기' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      },
+      {
+        id: 'ord-6',
+        client: '유림철강',
+        spec: '아연도금 9T 폭50*80*80',
+        qty: '500개',
+        shipDate: '2026-12-21',
+        shipInfo: '12/21(월) 택배',
+        memo: '',
+        image: '',
+        archived: false,
+        steps: {
+          laser: { vendor: '사내(절곡)', date: '완료', status: '완료' },
+          bend: { vendor: '한창', date: '12/21(월) 입고', status: '작업중' },
+          weld: { vendor: '', date: '', status: '없음' },
+          plate: { vendor: '', date: '', status: '없음' },
+          etc: { vendor: '', date: '', status: '없음' }
+        }
+      }
+    ];
+
+    const STEP_KEYS = ['laser', 'bend', 'weld', 'plate', 'etc'];
+    const STEP_LABELS = { laser: '레이저', bend: '절곡', weld: '용접', plate: '도금', etc: '기타' };
+    const STATUS_CYCLE = ['대기', '이송중', '작업중', '완료'];
+    let orders = [];
+    let isTableView = false;
+    let showArchivedTab = false;
+    let tempUploadedImage = '';
+
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+      if (!box || !icon || !text) return;
+      text.textContent = message;
+      icon.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-rose-400' : 'bg-emerald-400'}`;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    function normalizeOrder(order) {
+      if (!order.steps) order.steps = {};
+      STEP_KEYS.forEach((k) => {
+        if (!order.steps[k]) {
+          order.steps[k] = { vendor: '', date: '', status: '없음' };
+        }
+      });
+      if (typeof order.archived !== 'boolean') order.archived = false;
+      if (!order.shipDate) order.shipDate = '';
+      return order;
+    }
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          orders = JSON.parse(raw).map(normalizeOrder);
+        } else {
+          orders = JSON.parse(JSON.stringify(DEMO_ORDERS));
+          saveOrders();
+        }
+      } catch (e) {
+        orders = JSON.parse(JSON.stringify(DEMO_ORDERS));
+      }
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      } catch (e) {}
+    }
+
+    // D-Day 계산 함수
+    function getDDayInfo(shipDateStr) {
+      if (!shipDateStr) return null;
+      const parts = shipDateStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { label: `지연 D+${Math.abs(diffDays)}`, urgent: true, cls: 'bg-rose-600 text-white' };
+      }
+      if (diffDays === 0) {
+        return { label: '오늘 출하 D-Day', urgent: true, cls: 'bg-rose-500 text-white' };
+      }
+      if (diffDays === 1) {
+        return { label: '내일 D-1', urgent: true, cls: 'bg-amber-500 text-white' };
+      }
+      return { label: `D-${diffDays}`, urgent: false, cls: 'bg-slate-200 text-slate-700' };
+    }
+
+    function statusBadgeClass(status) {
+      if (status === '완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (status === '작업중') return 'bg-blue-100 text-blue-800 border-blue-200';
+      if (status === '이송중') return 'bg-amber-100 text-amber-800 border-amber-200';
+      if (status === '대기') return 'bg-slate-100 text-slate-700 border-slate-300';
+      return 'bg-slate-50 text-slate-400 border-slate-200';
+    }
+
+    function isOrderReady(order) {
+      return STEP_KEYS.every((k) => {
+        const st = (order.steps[k] && order.steps[k].status) || '없음';
+        return st === '없음' || st === '완료';
+      });
+    }
+
+    function populateVendorFilter() {
+      const select = document.getElementById('vendorFilter');
+      const current = select.value;
+      const vendors = new Set(['세한', '범삼공', '한창', '엠케이', '신화', '유케이', '용화', '팔공', '지노', '중원']);
+      orders.forEach((o) => {
+        STEP_KEYS.forEach((k) => {
+          const v = (o.steps[k] && o.steps[k].vendor ? o.steps[k].vendor : '').trim();
+          if (v && !v.startsWith('사내')) vendors.add(v);
+        });
+      });
+
+      select.innerHTML = '<option value="all">전체 외주업체</option>';
+      Array.from(vendors).sort().forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
+      if (Array.from(vendors).includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function updateKPIs() {
+      const activeOrders = orders.filter((o) => !o.archived);
+      const archivedOrders = orders.filter((o) => o.archived);
+
+      let bendPending = 0;
+      let weldPending = 0;
+      let platePending = 0;
+      let etcPending = 0;
+      let urgentCount = 0;
+
+      activeOrders.forEach((o) => {
+        if (o.steps.bend.status !== '없음' && o.steps.bend.status !== '완료') bendPending++;
+        if (o.steps.weld.status !== '없음' && o.steps.weld.status !== '완료') weldPending++;
+        if (o.steps.plate.status !== '없음' && o.steps.plate.status !== '완료') platePending++;
+        if (o.steps.etc.status !== '없음' && o.steps.etc.status !== '완료') etcPending++;
+        const dday = getDDayInfo(o.shipDate);
+        if (dday && dday.urgent && !isOrderReady(o)) urgentCount++;
+      });
+
+      document.getElementById('kpiTotal').textContent = `${activeOrders.length}건`;
+      document.getElementById('kpiBend').textContent = `${bendPending}건`;
+      document.getElementById('kpiWeld').textContent = `${weldPending}건`;
+      document.getElementById('kpiPlate').textContent = `${platePending}건`;
+      document.getElementById('kpiEtc').textContent = `${etcPending}건`;
+      document.getElementById('kpiUrgent').textContent = `${urgentCount}건`;
+
+      document.getElementById('countActive').textContent = activeOrders.length;
+      document.getElementById('countArchived').textContent = archivedOrders.length;
+    }
+
+    function getFilteredOrders() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const vendor = document.getElementById('vendorFilter').value;
+      const status = document.getElementById('statusFilter').value;
+
+      const list = orders.filter((o) => {
+        if (Boolean(o.archived) !== showArchivedTab) return false;
+
+        if (q) {
+          const hay = [
+            o.client, o.spec, o.qty, o.shipInfo, o.memo,
+            ...STEP_KEYS.map((k) => o.steps[k].vendor || '')
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (vendor !== 'all') {
+          const matched = STEP_KEYS.some((k) => (o.steps[k].vendor || '').trim() === vendor);
+          if (!matched) return false;
+        }
+        if (status === 'urgent') {
+          const dday = getDDayInfo(o.shipDate);
+          if (!dday || !dday.urgent || isOrderReady(o)) return false;
+        }
+        if (status === 'ready' && !isOrderReady(o)) return false;
+        if (status === 'pending_any' && isOrderReady(o)) return false;
+        if (status === 'working') {
+          const anyWorking = STEP_KEYS.some((k) => o.steps[k].status === '작업중' || o.steps[k].status === '이송중');
+          if (!anyWorking) return false;
+        }
+        return true;
+      });
+
+      // 출하 예정일 빠른 순 정렬
+      list.sort((a, b) => {
+        const da = a.shipDate || '9999-12-31';
+        const db = b.shipDate || '9999-12-31';
+        return da.localeCompare(db);
+      });
+
+      return list;
+    }
+
+    function cycleStepStatus(orderId, stepKey) {
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) return;
+      const cur = order.steps[stepKey].status;
+      if (cur === '없음') return;
+      const idx = STATUS_CYCLE.indexOf(cur);
+      order.steps[stepKey].status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+      saveOrders();
+      render();
+    }
+
+    function toggleArchiveOrder(orderId) {
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) return;
+      order.archived = !order.archived;
+      saveOrders();
+      render();
+      showToast(order.archived ? '완료 보관함으로 이동했습니다.' : '진행 중 목록으로 복구했습니다.');
+    }
+
+    function deleteOrder(orderId) {
+      orders = orders.filter((o) => o.id !== orderId);
+      saveOrders();
+      render();
+      showToast('발주 항목을 삭제했습니다.');
+    }
+
+    function renderStepRow(orderId, label, stepKey, stepData) {
+      const isNone = stepData.status === '없음';
+      return `
+        <div class="grid grid-cols-12 items-center gap-2 px-3 py-2 border-t border-slate-100 text-xs ${isNone ? 'opacity-45' : ''}">
+          <div class="col-span-3 font-bold text-slate-700">${label}</div>
+          <div class="col-span-3 font-semibold text-slate-900 truncate">${stepData.vendor || '-'}</div>
+          <div class="col-span-3 text-slate-500 truncate">${stepData.date || '-'}</div>
+          <div class="col-span-3 text-right">
+            <button type="button"
+              onclick="cycleStepStatus('${orderId}', '${stepKey}')"
+              ${isNone ? 'disabled' : ''}
+              class="px-2 py-0.5 rounded-full text-[11px] font-bold border transition ${statusBadgeClass(stepData.status)} ${isNone ? '' : 'hover:opacity-80 cursor-pointer'}">
+              ${stepData.status}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      populateVendorFilter();
+      updateKPIs();
+      const filtered = getFilteredOrders();
+
+      const cardContainer = document.getElementById('cardListView');
+      const tableBody = document.getElementById('tableBody');
+
+      if (filtered.length === 0) {
+        const msg = showArchivedTab ? '완료 보관함에 저장된 건이 없습니다.' : '조건에 맞는 진행 발주 건이 없습니다.';
+        cardContainer.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">${msg}</div>`;
+        tableBody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">${msg}</td></tr>`;
+        return;
+      }
+
+      cardContainer.innerHTML = filtered.map((o) => {
+        const ready = isOrderReady(o);
+        const dday = getDDayInfo(o.shipDate);
+        return `
+          <article class="order-card bg-white rounded-2xl border ${ready ? 'border-emerald-300' : dday && dday.urgent ? 'border-rose-300' : 'border-slate-200'} shadow-sm overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-base font-extrabold text-slate-900">${o.client}</h3>
+                  ${ready ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">출하가능</span>' : ''}
+                  ${!o.archived && dday ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${dday.cls}">${dday.label}</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">${o.spec || ''} ${o.qty ? `· <strong>${o.qty}</strong>` : ''}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">${o.shipInfo}</div>
+              </div>
+            </div>
+
+            ${o.image ? `<div class="bg-slate-950 p-2 flex justify-center border-b border-slate-200"><img src="${o.image}" alt="${o.client} 도면" class="max-h-40 object-contain rounded" /></div>` : ''}
+
+            <div class="flex-1">
+              ${renderStepRow(o.id, '레이저', 'laser', o.steps.laser)}
+              ${renderStepRow(o.id, '절곡', 'bend', o.steps.bend)}
+              ${renderStepRow(o.id, '용접', 'weld', o.steps.weld)}
+              ${renderStepRow(o.id, '도금', 'plate', o.steps.plate)}
+              ${renderStepRow(o.id, '기타', 'etc', o.steps.etc)}
+            </div>
+
+            <div class="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-between gap-2">
+              <div class="text-[11px] text-slate-500 truncate">${o.memo || '특이사항 없음'}</div>
+              <div class="flex items-center gap-1.5 shrink-0 no-print">
+                <button type="button" onclick="toggleArchiveOrder('${o.id}')" class="px-2.5 py-1 rounded-lg ${o.archived ? 'bg-slate-200 hover:bg-slate-300 text-slate-800' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'} text-[11px] font-bold">
+                  ${o.archived ? '진행복구' : '출하완료'}
+                </button>
+                <button type="button" onclick="openEditModal('${o.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700">수정</button>
+                <button type="button" onclick="deleteOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-600">삭제</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      tableBody.innerHTML = filtered.map((o) => {
+        const dday = getDDayInfo(o.shipDate);
+        const cell = (stepKey, s) => s.status === '없음'
+          ? '<span class="text-slate-300">-</span>'
+          : `<div class="flex flex-col gap-0.5">
+               <span class="font-semibold text-slate-800">${s.vendor || '-'}</span>
+               <button type="button" onclick="cycleStepStatus('${o.id}', '${stepKey}')" class="self-start px-1.5 py-0.5 rounded text-[10px] font-bold border ${statusBadgeClass(s.status)}">${s.status}</button>
+             </div>`;
+        const userMemoHtml = o.memo
+          ? `<div class="mt-1 text-[11px] font-medium text-amber-700 bg-amber-50/80 border border-amber-200/70 rounded px-1.5 py-0.5">메모: ${o.memo}</div>`
+          : '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 font-extrabold text-slate-900">${o.client}</td>
+            <td class="px-3 py-2.5 text-slate-600">
+              ${o.spec}<br/><strong>${o.qty}</strong>
+              ${o.memo ? `<div class="mt-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 break-words">메모: ${o.memo}</div>` : ''}
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="font-bold text-blue-700">${o.shipInfo}</div>
+              ${!o.archived && dday ? `<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold ${dday.cls}">${dday.label}</span>` : ''}
+            </td>
+            <td class="px-3 py-2.5">${cell('laser', o.steps.laser)}</td>
+            <td class="px-3 py-2.5">${cell('bend', o.steps.bend)}</td>
+            <td class="px-3 py-2.5">${cell('weld', o.steps.weld)}</td>
+            <td class="px-3 py-2.5">${cell('plate', o.steps.plate)}</td>
+            <td class="px-3 py-2.5">${cell('etc', o.steps.etc)}</td>
+            <td class="px-3 py-2.5 text-center space-x-1 no-print whitespace-nowrap">
+              <button type="button" onclick="toggleArchiveOrder('${o.id}')" class="text-emerald-700 font-bold hover:underline">${o.archived ? '복구' : '완료'}</button>
+              <button type="button" onclick="openEditModal('${o.id}')" class="text-blue-600 font-bold hover:underline">수정</button>
+              <button type="button" onclick="deleteOrder('${o.id}')" class="text-rose-500 font-bold hover:underline">삭제</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 1. 외주업체별 이송 지시서(용차·카톡용) 텍스트 복사
+    function copyDispatchText() {
+      const selectedVendor = document.getElementById('vendorFilter').value;
+      const filtered = getFilteredOrders();
+      if (filtered.length === 0) {
+        showToast('복사할 발주 목록이 없습니다.', true);
+        return;
+      }
+
+      const title = selectedVendor === 'all' ? '[전체 외주 이송 리스트]' : `[${selectedVendor} 이송 지시서]`;
+      const lines = [title];
+      filtered.forEach((o, i) => {
+        const outsourceSteps = STEP_KEYS.filter((k) => {
+          if (k === 'laser') return false;
+          const s = o.steps[k];
+          if (!s || s.status === '없음') return false;
+          const v = (s.vendor || '').trim();
+          return v && !v.startsWith('사내');
+        });
+
+        const matchedSteps = outsourceSteps
+          .filter((k) => selectedVendor === 'all' || (o.steps[k].vendor || '').trim() === selectedVendor)
+          .map((k) => `${STEP_LABELS[k]}:${o.steps[k].vendor.trim()}`);
+
+        const vendorText = selectedVendor !== 'all' ? selectedVendor : (matchedSteps.join(', ') || '미지정');
+        const itemQty = [o.spec, o.qty].filter(Boolean).join(' ') || o.client;
+        const routeProgress = outsourceSteps
+          .map((k) => {
+            const s = o.steps[k];
+            const st = s && s.status ? `(${s.status})` : '';
+            return `${s.vendor.trim()} ${STEP_LABELS[k]}${st}`;
+          })
+          .join(' → ');
+
+        lines.push(`${i + 1}. ${vendorText}`);
+        lines.push(`   품목/수량: ${itemQty}`);
+        lines.push(`   출하예정: ${o.shipInfo || '-'}`);
+        if (routeProgress) lines.push(`   진행상황: ${routeProgress}`);
+        const cleanMemo = (o.memo || '').trim();
+        if (cleanMemo && cleanMemo !== routeProgress) {
+          lines.push(`   메모: ${cleanMemo}`);
+        }
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${title} (${filtered.length}건)가 복사되었습니다.`);
+      } catch (e) {
+        showToast('복사에 실패했습니다.', true);
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 출하 예정일(YYYY-MM-DD) -> "21일(월)" 자동 변환
+    function formatShipDayLabel(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return '';
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      return `${parts[2]}일(${days[d.getDay()]})`;
+    }
+
+    // 2. 엑셀(CSV) 내보내기
+    function exportOrdersCsv() {
+      const header = ['상태구분', '발주처', '규격', '수량', '출하예정일', '출하표기', '레이저업체', '레이저상태', '절곡업체', '절곡상태', '용접업체', '용접상태', '도금업체', '도금상태', '기타업체', '기타상태', '메모'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = orders.map((o) => [
+        o.archived ? '완료보관' : '진행중',
+        o.client, o.spec, o.qty, o.shipDate, o.shipInfo,
+        o.steps.laser.vendor, o.steps.laser.status,
+        o.steps.bend.vendor, o.steps.bend.status,
+        o.steps.weld.vendor, o.steps.weld.status,
+        o.steps.plate.vendor, o.steps.plate.status,
+        o.steps.etc.vendor, o.steps.etc.status,
+        o.memo
+      ].map(esc).join(','));
+
+      const csv = '\uFEFF' + [header.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `외주발주현황_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV 파일로 내보냈습니다.');
+    }
+
+    // 3. 전체 데이터 JSON 백업
+    function backupJson() {
+      const json = JSON.stringify(orders, null, 2);
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `외주발주_백업_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일을 다운로드했습니다.');
+    }
+
+    function updateModalImagePreview(src) {
+      const wrap = document.getElementById('fImagePreviewWrap');
+      const img = document.getElementById('fImagePreview');
+      if (!wrap || !img) return;
+      if (src) {
+        img.src = src;
+        wrap.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function openAddModal() {
+      tempUploadedImage = '';
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('modalTitle').textContent = '새 제작발주 등록';
+      document.getElementById('orderForm').reset();
+      updateModalImagePreview('');
+      document.getElementById('editOrderId').value = '';
+      document.getElementById('fShipDate').value = todayStr;
+      document.getElementById('fShipLabel').value = formatShipDayLabel(todayStr);
+      document.getElementById('fShipMethod').value = '택배';
+      document.getElementById('fLaserVendor').value = '사내(절곡)';
+      document.getElementById('fLaserStatus').value = '대기';
+      document.getElementById('fBendStatus').value = '없음';
+      document.getElementById('fWeldStatus').value = '없음';
+      document.getElementById('fPlateStatus').value = '없음';
+      document.getElementById('fEtcStatus').value = '없음';
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function openEditModal(orderId) {
+      const o = orders.find((item) => item.id === orderId);
+      if (!o) return;
+      tempUploadedImage = o.image || '';
+      updateModalImagePreview(tempUploadedImage);
+      const infoParts = (o.shipInfo || '').trim().split(/\s+/);
+      const parsedLabel = o.shipDate ? formatShipDayLabel(o.shipDate) : (infoParts[0] || '');
+      const parsedMethod = infoParts.slice(1).join(' ');
+
+      document.getElementById('modalTitle').textContent = `발주 수정 (${o.client})`;
+      document.getElementById('editOrderId').value = o.id;
+      document.getElementById('fClient').value = o.client;
+      document.getElementById('fShipDate').value = o.shipDate || '';
+      document.getElementById('fShipLabel').value = parsedLabel;
+      document.getElementById('fShipMethod').value = parsedMethod;
+      document.getElementById('fQty').value = o.qty;
+      document.getElementById('fSpec').value = o.spec;
+      document.getElementById('fMemo').value = o.memo;
+      document.getElementById('fImage').value = '';
+
+      document.getElementById('fLaserVendor').value = o.steps.laser.vendor;
+      document.getElementById('fLaserDate').value = o.steps.laser.date;
+      document.getElementById('fLaserStatus').value = o.steps.laser.status;
+
+      document.getElementById('fBendVendor').value = o.steps.bend.vendor;
+      document.getElementById('fBendDate').value = o.steps.bend.date;
+      document.getElementById('fBendStatus').value = o.steps.bend.status;
+
+      document.getElementById('fWeldVendor').value = o.steps.weld.vendor;
+      document.getElementById('fWeldDate').value = o.steps.weld.date;
+      document.getElementById('fWeldStatus').value = o.steps.weld.status;
+
+      document.getElementById('fPlateVendor').value = o.steps.plate.vendor;
+      document.getElementById('fPlateDate').value = o.steps.plate.date;
+      document.getElementById('fPlateStatus').value = o.steps.plate.status;
+
+      document.getElementById('fEtcVendor').value = o.steps.etc.vendor;
+      document.getElementById('fEtcDate').value = o.steps.etc.date;
+      document.getElementById('fEtcStatus').value = o.steps.etc.status;
+
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('orderModal').classList.add('hidden');
+    }
+
+    function initApp() {
+      loadOrders();
+      render();
+
+      document.getElementById('btnOpenAddModal').addEventListener('click', openAddModal);
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+      document.getElementById('btnCopyDispatch').addEventListener('click', copyDispatchText);
+      document.getElementById('btnExportCsv').addEventListener('click', exportOrdersCsv);
+      document.getElementById('btnBackupJson').addEventListener('click', backupJson);
+
+      document.getElementById('inputRestoreJson').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!Array.isArray(parsed)) throw new Error('형식 오류');
+            orders = parsed.map(normalizeOrder);
+            saveOrders();
+            render();
+            showToast(`백업 파일에서 ${orders.length}건을 복원했습니다.`);
+          } catch (err) {
+            showToast('올바른 JSON 백업 파일이 아닙니다.', true);
+          }
+        };
+        reader.readAsText(file);
+        this.value = '';
+      });
+
+      document.getElementById('tabActive').addEventListener('click', () => {
+        showArchivedTab = false;
+        document.getElementById('tabActive').className = 'px-4 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('tabArchived').className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        render();
+      });
+
+      document.getElementById('tabArchived').addEventListener('click', () => {
+        showArchivedTab = true;
+        document.getElementById('tabArchived').className = 'px-4 py-1.5 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('tabActive').className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        render();
+      });
+
+      document.getElementById('btnToggleView').addEventListener('click', () => {
+        isTableView = !isTableView;
+        document.getElementById('cardListView').classList.toggle('hidden', isTableView);
+        document.getElementById('tableListView').classList.toggle('hidden', !isTableView);
+        document.getElementById('btnToggleView').textContent = isTableView ? '카드 형식' : '표 형식';
+      });
+
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        orders = JSON.parse(JSON.stringify(DEMO_ORDERS));
+        saveOrders();
+        render();
+        showToast('예시 데이터로 복원했습니다.');
+      });
+
+      document.getElementById('searchInput').addEventListener('input', render);
+      document.getElementById('vendorFilter').addEventListener('change', render);
+      document.getElementById('statusFilter').addEventListener('change', render);
+
+      document.getElementById('fShipDate').addEventListener('change', function () {
+        document.getElementById('fShipLabel').value = formatShipDayLabel(this.value);
+      });
+
+      document.getElementById('fImage').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          tempUploadedImage = e.target.result;
+          updateModalImagePreview(tempUploadedImage);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btnClearModalImage').addEventListener('click', () => {
+        tempUploadedImage = '';
+        document.getElementById('fImage').value = '';
+        updateModalImagePreview('');
+      });
+
+      document.addEventListener('paste', (e) => {
+        const modal = document.getElementById('orderModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const file = items[i].getAsFile();
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (ev) => {
+                tempUploadedImage = ev.target.result;
+                updateModalImagePreview(tempUploadedImage);
+                showToast('캡처 이미지를 도면으로 붙여넣었습니다.');
+              };
+              reader.readAsDataURL(file);
+            }
+            break;
+          }
+        }
+      });
+
+      document.getElementById('orderForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editOrderId').value;
+        const existing = editId ? orders.find((o) => o.id === editId) : null;
+        const shipLabel = document.getElementById('fShipLabel').value.trim();
+        const shipMethod = document.getElementById('fShipMethod').value.trim();
+        const combinedShipInfo = [shipLabel, shipMethod].filter(Boolean).join(' ') || '-';
+
+        const newOrder = {
+          id: editId || `ord-${Date.now()}`,
+          client: document.getElementById('fClient').value.trim(),
+          shipDate: document.getElementById('fShipDate').value,
+          shipInfo: combinedShipInfo,
+          qty: document.getElementById('fQty').value.trim(),
+          spec: document.getElementById('fSpec').value.trim(),
+          memo: document.getElementById('fMemo').value.trim(),
+          image: tempUploadedImage,
+          archived: existing ? existing.archived : false,
+          steps: {
+            laser: {
+              vendor: document.getElementById('fLaserVendor').value.trim(),
+              date: document.getElementById('fLaserDate').value.trim(),
+              status: document.getElementById('fLaserStatus').value
+            },
+            bend: {
+              vendor: document.getElementById('fBendVendor').value.trim(),
+              date: document.getElementById('fBendDate').value.trim(),
+              status: document.getElementById('fBendStatus').value
+            },
+            weld: {
+              vendor: document.getElementById('fWeldVendor').value.trim(),
+              date: document.getElementById('fWeldDate').value.trim(),
+              status: document.getElementById('fWeldStatus').value
+            },
+            plate: {
+              vendor: document.getElementById('fPlateVendor').value.trim(),
+              date: document.getElementById('fPlateDate').value.trim(),
+              status: document.getElementById('fPlateStatus').value
+            },
+            etc: {
+              vendor: document.getElementById('fEtcVendor').value.trim(),
+              date: document.getElementById('fEtcDate').value.trim(),
+              status: document.getElementById('fEtcStatus').value
+            }
+          }
+        };
+
+        if (editId) {
+          const idx = orders.findIndex((o) => o.id === editId);
+          if (idx !== -1) orders[idx] = newOrder;
+        } else {
+          orders.unshift(newOrder);
+        }
+
+        saveOrders();
+        closeModal();
+        render();
+        showToast(editId ? '발주 내용을 수정했습니다.' : '새 발주를 등록했습니다.');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
