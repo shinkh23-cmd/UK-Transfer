@@ -98,8 +98,8 @@
             <option value="all">전체 상태</option>
             <option value="urgent">오늘 출하·납기 지연</option>
             <option value="pending_any">미완료 공정 있음</option>
-            <option value="working">작업중 / 이송중</option>
-            <option value="ready">출하 가능(전공정 완료)</option>
+            <option value="working">이송완료</option>
+            <option value="ready">출하 가능(전공정 작업완료)</option>
           </select>
         </div>
         <div class="text-xs text-slate-500">
@@ -136,8 +136,7 @@
 
   <!-- 공정별 외주업체 자동완성 목록 -->
   <datalist id="listLaser">
-    <option value="사내(평판)"></option>
-    <option value="사내(절곡)"></option>
+    <option value="유케이"></option>
     <option value="엠케이"></option>
   </datalist>
   <datalist id="listBend">
@@ -216,12 +215,12 @@
           <!-- 레이저 -->
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div class="text-xs font-extrabold text-slate-700 flex items-center">1. 레이저</div>
-            <input id="fLaserVendor" list="listLaser" type="text" value="사내(절곡)" placeholder="사내 / 엠케이" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <input id="fLaserVendor" list="listLaser" type="text" value="유케이" placeholder="유케이, 엠케이" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
             <input id="fLaserDate" type="text" placeholder="완료일 예: 12/19(토)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
             <select id="fLaserStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+              <option value="없음">해당없음</option>
               <option value="대기">대기</option>
-              <option value="작업중">작업중</option>
-              <option value="완료">완료</option>
+              <option value="작업완료">작업완료</option>
             </select>
           </div>
 
@@ -233,9 +232,8 @@
             <select id="fBendStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
               <option value="없음">해당없음</option>
               <option value="대기">대기</option>
-              <option value="이송중">이송중</option>
-              <option value="작업중">작업중</option>
-              <option value="완료">완료</option>
+              <option value="이송완료">이송완료</option>
+              <option value="작업완료">작업완료</option>
             </select>
           </div>
 
@@ -247,9 +245,8 @@
             <select id="fWeldStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
               <option value="없음">해당없음</option>
               <option value="대기">대기</option>
-              <option value="이송중">이송중</option>
-              <option value="작업중">작업중</option>
-              <option value="완료">완료</option>
+              <option value="이송완료">이송완료</option>
+              <option value="작업완료">작업완료</option>
             </select>
           </div>
 
@@ -261,9 +258,8 @@
             <select id="fPlateStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
               <option value="없음">해당없음</option>
               <option value="대기">대기</option>
-              <option value="이송중">이송중</option>
-              <option value="작업중">작업중</option>
-              <option value="완료">완료</option>
+              <option value="이송완료">이송완료</option>
+              <option value="작업완료">작업완료</option>
             </select>
           </div>
 
@@ -275,9 +271,8 @@
             <select id="fEtcStatus" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
               <option value="없음">해당없음</option>
               <option value="대기">대기</option>
-              <option value="이송중">이송중</option>
-              <option value="작업중">작업중</option>
-              <option value="완료">완료</option>
+              <option value="이송완료">이송완료</option>
+              <option value="작업완료">작업완료</option>
             </select>
           </div>
         </div>
@@ -316,8 +311,8 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(평판/절곡)', date: '12/19(토)', status: '완료' },
-          bend: { vendor: '세한', date: '12/21(월) 입고예정', status: '작업중' },
+          laser: { vendor: '유케이', date: '12/19(토)', status: '작업완료' },
+          bend: { vendor: '세한', date: '12/21(월) 입고예정', status: '이송완료' },
           weld: { vendor: '', date: '', status: '없음' },
           plate: { vendor: '', date: '', status: '없음' },
           etc: { vendor: '', date: '', status: '없음' }
@@ -334,7 +329,7 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
+          laser: { vendor: '유케이', date: '12/19(토)', status: '작업완료' },
           bend: { vendor: '범삼공', date: '12/21(월) 이송', status: '대기' },
           weld: { vendor: '유케이', date: '12/22(화) 이송', status: '대기' },
           plate: { vendor: '용화', date: '12/22(화) 야간', status: '대기' },
@@ -352,8 +347,8 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
-          bend: { vendor: '범삼공', date: '12/20(일) 입고', status: '작업중' },
+          laser: { vendor: '유케이', date: '12/19(토)', status: '작업완료' },
+          bend: { vendor: '범삼공', date: '12/20(일) 입고', status: '이송완료' },
           weld: { vendor: '', date: '', status: '없음' },
           plate: { vendor: '용화', date: '12/21(월) 이송', status: '대기' },
           etc: { vendor: '', date: '', status: '없음' }
@@ -370,8 +365,8 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
-          bend: { vendor: '범삼공', date: '12/21(월)', status: '이송중' },
+          laser: { vendor: '유케이', date: '12/19(토)', status: '작업완료' },
+          bend: { vendor: '범삼공', date: '12/21(월)', status: '이송완료' },
           weld: { vendor: '', date: '', status: '없음' },
           plate: { vendor: '용화', date: '12/22(화)', status: '대기' },
           etc: { vendor: '', date: '', status: '없음' }
@@ -388,8 +383,8 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(절곡)', date: '12/19(토)', status: '완료' },
-          bend: { vendor: '세한', date: '12/21(월)', status: '작업중' },
+          laser: { vendor: '유케이', date: '12/19(토)', status: '작업완료' },
+          bend: { vendor: '세한', date: '12/21(월)', status: '이송완료' },
           weld: { vendor: '', date: '', status: '없음' },
           plate: { vendor: '용화', date: '12/22(화) 오전', status: '대기' },
           etc: { vendor: '', date: '', status: '없음' }
@@ -406,8 +401,8 @@
         image: '',
         archived: false,
         steps: {
-          laser: { vendor: '사내(절곡)', date: '완료', status: '완료' },
-          bend: { vendor: '한창', date: '12/21(월) 입고', status: '작업중' },
+          laser: { vendor: '유케이', date: '완료', status: '작업완료' },
+          bend: { vendor: '한창', date: '12/21(월) 입고', status: '이송완료' },
           weld: { vendor: '', date: '', status: '없음' },
           plate: { vendor: '', date: '', status: '없음' },
           etc: { vendor: '', date: '', status: '없음' }
@@ -417,7 +412,7 @@
 
     const STEP_KEYS = ['laser', 'bend', 'weld', 'plate', 'etc'];
     const STEP_LABELS = { laser: '레이저', bend: '절곡', weld: '용접', plate: '도금', etc: '기타' };
-    const STATUS_CYCLE = ['대기', '이송중', '작업중', '완료'];
+    const STATUS_CYCLE = ['대기', '이송완료', '작업완료'];
     let orders = [];
     let isTableView = false;
     let showArchivedTab = false;
@@ -440,6 +435,12 @@
       STEP_KEYS.forEach((k) => {
         if (!order.steps[k]) {
           order.steps[k] = { vendor: '', date: '', status: '없음' };
+        }
+        const st = order.steps[k].status;
+        if (st === '이송중' || st === '작업중') order.steps[k].status = '이송완료';
+        else if (st === '완료') order.steps[k].status = '작업완료';
+        if (k === 'laser' && order.steps[k].status === '이송완료') {
+          order.steps[k].status = '대기';
         }
       });
       if (typeof order.archived !== 'boolean') order.archived = false;
@@ -490,9 +491,8 @@
     }
 
     function statusBadgeClass(status) {
-      if (status === '완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      if (status === '작업중') return 'bg-blue-100 text-blue-800 border-blue-200';
-      if (status === '이송중') return 'bg-amber-100 text-amber-800 border-amber-200';
+      if (status === '작업완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (status === '이송완료') return 'bg-blue-100 text-blue-800 border-blue-200';
       if (status === '대기') return 'bg-slate-100 text-slate-700 border-slate-300';
       return 'bg-slate-50 text-slate-400 border-slate-200';
     }
@@ -500,7 +500,7 @@
     function isOrderReady(order) {
       return STEP_KEYS.every((k) => {
         const st = (order.steps[k] && order.steps[k].status) || '없음';
-        return st === '없음' || st === '완료';
+        return st === '없음' || st === '작업완료';
       });
     }
 
@@ -538,10 +538,10 @@
       let urgentCount = 0;
 
       activeOrders.forEach((o) => {
-        if (o.steps.bend.status !== '없음' && o.steps.bend.status !== '완료') bendPending++;
-        if (o.steps.weld.status !== '없음' && o.steps.weld.status !== '완료') weldPending++;
-        if (o.steps.plate.status !== '없음' && o.steps.plate.status !== '완료') platePending++;
-        if (o.steps.etc.status !== '없음' && o.steps.etc.status !== '완료') etcPending++;
+        if (o.steps.bend.status !== '없음' && o.steps.bend.status !== '작업완료') bendPending++;
+        if (o.steps.weld.status !== '없음' && o.steps.weld.status !== '작업완료') weldPending++;
+        if (o.steps.plate.status !== '없음' && o.steps.plate.status !== '작업완료') platePending++;
+        if (o.steps.etc.status !== '없음' && o.steps.etc.status !== '작업완료') etcPending++;
         const dday = getDDayInfo(o.shipDate);
         if (dday && dday.urgent && !isOrderReady(o)) urgentCount++;
       });
@@ -583,7 +583,7 @@
         if (status === 'ready' && !isOrderReady(o)) return false;
         if (status === 'pending_any' && isOrderReady(o)) return false;
         if (status === 'working') {
-          const anyWorking = STEP_KEYS.some((k) => o.steps[k].status === '작업중' || o.steps[k].status === '이송중');
+          const anyWorking = STEP_KEYS.some((k) => o.steps[k].status === '이송완료');
           if (!anyWorking) return false;
         }
         return true;
@@ -604,8 +604,9 @@
       if (!order) return;
       const cur = order.steps[stepKey].status;
       if (cur === '없음') return;
-      const idx = STATUS_CYCLE.indexOf(cur);
-      order.steps[stepKey].status = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+      const cycle = stepKey === 'laser' ? ['대기', '작업완료'] : STATUS_CYCLE;
+      const idx = cycle.indexOf(cur);
+      order.steps[stepKey].status = cycle[(idx + 1) % cycle.length];
       saveOrders();
       render();
     }
@@ -875,7 +876,7 @@
       document.getElementById('fShipDate').value = todayStr;
       document.getElementById('fShipLabel').value = formatShipDayLabel(todayStr);
       document.getElementById('fShipMethod').value = '택배';
-      document.getElementById('fLaserVendor').value = '사내(절곡)';
+      document.getElementById('fLaserVendor').value = '유케이';
       document.getElementById('fLaserStatus').value = '대기';
       document.getElementById('fBendStatus').value = '없음';
       document.getElementById('fWeldStatus').value = '없음';
@@ -996,6 +997,26 @@
 
       document.getElementById('fShipDate').addEventListener('change', function () {
         document.getElementById('fShipLabel').value = formatShipDayLabel(this.value);
+      });
+
+      // 외주업체명을 입력하면 상태가 '없음'일 때 자동으로 '대기'로 전환
+      const vendorStatusPairs = [
+        ['fLaserVendor', 'fLaserStatus'],
+        ['fBendVendor', 'fBendStatus'],
+        ['fWeldVendor', 'fWeldStatus'],
+        ['fPlateVendor', 'fPlateStatus'],
+        ['fEtcVendor', 'fEtcStatus']
+      ];
+      vendorStatusPairs.forEach(([vendorId, statusId]) => {
+        const vEl = document.getElementById(vendorId);
+        const sEl = document.getElementById(statusId);
+        if (vEl && sEl) {
+          vEl.addEventListener('input', () => {
+            if (vEl.value.trim() && sEl.value === '없음') {
+              sEl.value = '대기';
+            }
+          });
+        }
       });
 
       document.getElementById('fImage').addEventListener('change', function () {
